@@ -70,11 +70,10 @@ stdenv.mkDerivation (
       PLATFORMIO_DISABLE_PROGRESSBAR = "true";
       PYTHONDONTWRITEBYTECODE = "1";
       # Everything comes from the lock file or the snapshot: a proxy that does not exist makes any download
-      # PlatformIO still tries fail, also where builds are not sandboxed.
+      # PlatformIO still tries fail, also where builds are not sandboxed. Lower case only: ESP-IDF's CMake step
+      # hangs on the upper-case HTTPS_PROXY.
       http_proxy = "http://127.0.0.1:9";
       https_proxy = "http://127.0.0.1:9";
-      HTTP_PROXY = "http://127.0.0.1:9";
-      HTTPS_PROXY = "http://127.0.0.1:9";
     }
     // args.env or { };
 
