@@ -1,0 +1,5 @@
+{
+  "aarch64-darwin": "sha256-u9QzzRn8NgPdc6JoMg/mz/swafcQUKp1gGUjm6Imfxc=",
+  "aarch64-linux": "sha256-DZn2jyo427mV3/iO2mwojcA1YzW8Ng/nQFD13nHngJo=",
+  "x86_64-linux": "sha256-2peZnM29ko1W9GqeJYDq1bbSHnQEX3ySIYbRnRkF4tM="
+}

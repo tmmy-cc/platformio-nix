@@ -18,14 +18,22 @@
         "aarch64-darwin"
       ];
 
-      flake.lib.mkPlatformio = import ./lib;
+      imports = [
+        ./flake-module.nix
+        ./examples/flake-module.nix
+      ];
+
+      flake = {
+        lib.mkPlatformio = import ./lib;
+        flakeModules.default = ./flake-module.nix;
+      };
 
       perSystem =
-        { pkgs, ... }:
+        { config, pkgs, ... }:
         {
-          packages = rec {
-            platformio-nix-lock = pkgs.callPackage ./tools/platformio-nix-lock/package.nix { };
-            default = platformio-nix-lock;
+          packages = {
+            platformio-nix-lock = config.platformio.lockTool;
+            default = config.platformio.lockTool;
           };
 
           checks.nixfmt = pkgs.runCommand "platformio-nix-nixfmt" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
