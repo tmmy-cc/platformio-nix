@@ -3,9 +3,11 @@ pkgs:
 let
   # Each file is a function of the nixpkgs attributes it names that returns the function the library offers.
   load = file: import file (builtins.intersectAttrs (builtins.functionArgs (import file)) pkgs);
+  flash = load ./flash.nix;
 in
 {
   lockedPackages = load ./locked-packages.nix;
   snapshot = load ./snapshot.nix;
   buildFirmware = load ./build-firmware.nix;
+  inherit (flash) writeEsptoolFlash writeEspotaFlash;
 }
