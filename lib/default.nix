@@ -6,5 +6,6 @@ let
 in
 {
   lockedPackages = load ./locked-packages.nix;
+  snapshot = load ./snapshot.nix;
   buildFirmware = load ./build-firmware.nix;
 }
