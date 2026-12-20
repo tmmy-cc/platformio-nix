@@ -23,6 +23,11 @@
       perSystem =
         { pkgs, ... }:
         {
+          packages = rec {
+            platformio-nix-lock = pkgs.callPackage ./tools/platformio-nix-lock/package.nix { };
+            default = platformio-nix-lock;
+          };
+
           checks.nixfmt = pkgs.runCommand "platformio-nix-nixfmt" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
             cd ${./.}
             nixfmt --check $(find . -name '*.nix')
