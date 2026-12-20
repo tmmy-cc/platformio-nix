@@ -1,0 +1,10 @@
+# The library, for one nixpkgs: platformio-nix.lib.mkPlatformio pkgs. PlatformIO itself comes from that nixpkgs.
+pkgs:
+let
+  # Each file is a function of the nixpkgs attributes it names that returns the function the library offers.
+  load = file: import file (builtins.intersectAttrs (builtins.functionArgs (import file)) pkgs);
+in
+{
+  lockedPackages = load ./locked-packages.nix;
+  buildFirmware = load ./build-firmware.nix;
+}
