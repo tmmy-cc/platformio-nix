@@ -1,0 +1,311 @@
+{
+  "nodes": {
+    "ArduinoJson": {
+      "locked": {
+        "hash": "sha256-ZPzqbg4ZoEkFTUfK5babrtvh3NRNRvq390FVWRJ7fzQ=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/bblanchon/library/ArduinoJson/7.4.2/ArduinoJson-7.4.2.tar.gz"
+      },
+      "manifest": {
+        "name": "ArduinoJson",
+        "spec": {
+          "id": 64,
+          "name": "ArduinoJson",
+          "owner": "bblanchon",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "library",
+        "version": "7.4.2"
+      },
+      "original": {
+        "kind": "library",
+        "name": "ArduinoJson",
+        "owner": "bblanchon",
+        "type": "platformio",
+        "version": "7.4.2"
+      }
+    },
+    "espressif8266": {
+      "locked": {
+        "hash": "sha256-cSgEnpHA9nn6DAqGKLqIgii4o7gBoghiX+vHzphpFdo=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/platformio/platform/espressif8266/4.2.1/espressif8266-4.2.1.tar.gz"
+      },
+      "manifest": {
+        "name": "espressif8266",
+        "spec": {
+          "id": 8008,
+          "name": "espressif8266",
+          "owner": "platformio",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "platform",
+        "version": "4.2.1"
+      },
+      "original": {
+        "kind": "platform",
+        "name": "espressif8266",
+        "owner": "platformio",
+        "type": "platformio",
+        "version": "4.2.1"
+      }
+    },
+    "framework-arduinoespressif8266": {
+      "locked": {
+        "hash": "sha256-QNeCwBOYfsJmCnFy7utm0Z6khtHu7wCEfqN0c2XelLc=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/platformio/tool/framework-arduinoespressif8266/3.30102.0/framework-arduinoespressif8266-3.30102.0.tar.gz"
+      },
+      "manifest": {
+        "name": "framework-arduinoespressif8266",
+        "spec": {
+          "id": 8071,
+          "name": "framework-arduinoespressif8266",
+          "owner": "platformio",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "tool",
+        "version": "3.30102.0"
+      },
+      "original": {
+        "kind": "tool",
+        "name": "framework-arduinoespressif8266",
+        "owner": "platformio",
+        "type": "platformio",
+        "version": "3.30102.0"
+      }
+    },
+    "root": {
+      "inputs": {
+        "libdeps/d1_mini/ArduinoJson": "ArduinoJson",
+        "packages/framework-arduinoespressif8266": "framework-arduinoespressif8266",
+        "packages/tool-esptool": {
+          "aarch64-darwin": "tool-esptool-aarch64-darwin",
+          "aarch64-linux": "tool-esptool-aarch64-linux",
+          "x86_64-linux": "tool-esptool-x86_64-linux"
+        },
+        "packages/tool-esptoolpy": "tool-esptoolpy",
+        "packages/tool-scons": "tool-scons",
+        "packages/toolchain-xtensa": {
+          "aarch64-darwin": "toolchain-xtensa-aarch64-darwin",
+          "aarch64-linux": "toolchain-xtensa-aarch64-linux",
+          "x86_64-linux": "toolchain-xtensa-x86_64-linux"
+        },
+        "platforms/espressif8266": "espressif8266"
+      }
+    },
+    "tool-esptool-aarch64-darwin": {
+      "locked": {
+        "hash": "sha256-PQE13CpISy/ID3bdCrDU1Ds5TgPZSJ+g8OSf4Q0ZDBA=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/platformio/tool/tool-esptool/1.413.0/tool-esptool-darwin_x86_64-1.413.0.tar.gz"
+      },
+      "manifest": {
+        "name": "tool-esptool",
+        "spec": {
+          "id": 8160,
+          "name": "tool-esptool",
+          "owner": "platformio",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "tool",
+        "version": "1.413.0"
+      },
+      "original": {
+        "kind": "tool",
+        "name": "tool-esptool",
+        "owner": "platformio",
+        "type": "platformio",
+        "version": "1.413.0"
+      }
+    },
+    "tool-esptool-aarch64-linux": {
+      "locked": {
+        "hash": "sha256-ox3Ft4B+EDqjn3hpJKV4FXu6bQqFw0eBkUB9H3QMie8=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/platformio/tool/tool-esptool/1.413.0/tool-esptool-linux_aarch64-1.413.0.tar.gz"
+      },
+      "manifest": {
+        "name": "tool-esptool",
+        "spec": {
+          "id": 8160,
+          "name": "tool-esptool",
+          "owner": "platformio",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "tool",
+        "version": "1.413.0"
+      },
+      "original": {
+        "kind": "tool",
+        "name": "tool-esptool",
+        "owner": "platformio",
+        "type": "platformio",
+        "version": "1.413.0"
+      }
+    },
+    "tool-esptool-x86_64-linux": {
+      "locked": {
+        "hash": "sha256-qRWhGGp/9jbWUxxEzYccRzvNaWLCfkrN7A5ZC807NyU=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/platformio/tool/tool-esptool/1.413.0/tool-esptool-linux_x86_64-1.413.0.tar.gz"
+      },
+      "manifest": {
+        "name": "tool-esptool",
+        "spec": {
+          "id": 8160,
+          "name": "tool-esptool",
+          "owner": "platformio",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "tool",
+        "version": "1.413.0"
+      },
+      "original": {
+        "kind": "tool",
+        "name": "tool-esptool",
+        "owner": "platformio",
+        "type": "platformio",
+        "version": "1.413.0"
+      }
+    },
+    "tool-esptoolpy": {
+      "locked": {
+        "hash": "sha256-T+g1ycZXu4M5jVZhfWRSAmHSB39nQFVKb5Pzja6G+qw=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/platformio/tool/tool-esptoolpy/1.30000.201119/tool-esptoolpy-1.30000.201119.tar.gz"
+      },
+      "manifest": {
+        "name": "tool-esptoolpy",
+        "spec": {
+          "id": 8161,
+          "name": "tool-esptoolpy",
+          "owner": "platformio",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "tool",
+        "version": "1.30000.201119"
+      },
+      "original": {
+        "kind": "tool",
+        "name": "tool-esptoolpy",
+        "owner": "platformio",
+        "type": "platformio",
+        "version": "1.30000.201119"
+      }
+    },
+    "tool-scons": {
+      "locked": {
+        "hash": "sha256-5AXeH80zB/qA1iTwKQx80w+7R/Z+E1qfVtfka2uJUxE=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/platformio/tool/tool-scons/4.41101.0/tool-scons-4.41101.0.tar.gz"
+      },
+      "manifest": {
+        "name": "tool-scons",
+        "spec": {
+          "id": 8192,
+          "name": "tool-scons",
+          "owner": "platformio",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "tool",
+        "version": "4.41101.0"
+      },
+      "original": {
+        "kind": "tool",
+        "name": "tool-scons",
+        "owner": "platformio",
+        "type": "platformio",
+        "version": "4.41101.0"
+      }
+    },
+    "toolchain-xtensa-aarch64-darwin": {
+      "locked": {
+        "hash": "sha256-x+Rh1cF+BG6Vfg+YwHlBLEPdqih4xU5sChEG70vRx+Q=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/platformio/tool/toolchain-xtensa/2.100300.220621/toolchain-xtensa-darwin_x86_64-2.100300.220621.tar.gz"
+      },
+      "manifest": {
+        "name": "toolchain-xtensa",
+        "spec": {
+          "id": 8221,
+          "name": "toolchain-xtensa",
+          "owner": "platformio",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "tool",
+        "version": "2.100300.220621"
+      },
+      "original": {
+        "kind": "tool",
+        "name": "toolchain-xtensa",
+        "owner": "platformio",
+        "type": "platformio",
+        "version": "2.100300.220621"
+      }
+    },
+    "toolchain-xtensa-aarch64-linux": {
+      "locked": {
+        "hash": "sha256-2Mn0VnBbZn+APzaOkMYc2iWp/uEUtDF7MGgFZEgk2OQ=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/platformio/tool/toolchain-xtensa/2.100300.220621/toolchain-xtensa-linux_aarch64-2.100300.220621.tar.gz"
+      },
+      "manifest": {
+        "name": "toolchain-xtensa",
+        "spec": {
+          "id": 8221,
+          "name": "toolchain-xtensa",
+          "owner": "platformio",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "tool",
+        "version": "2.100300.220621"
+      },
+      "original": {
+        "kind": "tool",
+        "name": "toolchain-xtensa",
+        "owner": "platformio",
+        "type": "platformio",
+        "version": "2.100300.220621"
+      }
+    },
+    "toolchain-xtensa-x86_64-linux": {
+      "locked": {
+        "hash": "sha256-o9Ub68+qL1zKFUlW/uPpJwttDpxdUd5gNKhqqmBuqKU=",
+        "type": "file",
+        "url": "https://dl.registry.platformio.org/download/platformio/tool/toolchain-xtensa/2.100300.220621/toolchain-xtensa-linux_x86_64-2.100300.220621.tar.gz"
+      },
+      "manifest": {
+        "name": "toolchain-xtensa",
+        "spec": {
+          "id": 8221,
+          "name": "toolchain-xtensa",
+          "owner": "platformio",
+          "requirements": null,
+          "uri": null
+        },
+        "type": "tool",
+        "version": "2.100300.220621"
+      },
+      "original": {
+        "kind": "tool",
+        "name": "toolchain-xtensa",
+        "owner": "platformio",
+        "type": "platformio",
+        "version": "2.100300.220621"
+      }
+    }
+  },
+  "root": "root",
+  "version": 2
+}

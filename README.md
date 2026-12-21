@@ -9,7 +9,7 @@ flake pins them in one of two ways:
 | | Lock mode | Snapshot mode |
 |---|---|---|
 | Pins | every package and library: URL and SHA-256, per system where the package is a program | everything `pio pkg install` puts down, as one fixed-output derivation per system |
-| Made with | `platformio-nix-lock`, which reads the hashes of every system from the PlatformIO registry | a build on each system, which reports the hash to put in |
+| Made with | `platformio-nix lock`, which reads the hashes of every system from the PlatformIO registry | a build on each system, which reports the hash to put in |
 | Covers | registry packages, registry, git and URL libraries | also what a platform installs besides: pioarduino's Python packages, ESP-IDF's tools and Python environment |
 | Fits | classic platforms (espressif8266, atmelavr, ststm32, raspberrypi, …) | pioarduino (ESP32 with Arduino or ESP-IDF) and anything else |
 
@@ -37,7 +37,7 @@ Both modes build with the same function, and the same packages give the same ima
           platformio.firmwares.firmware = {
             src = ./.;
             environment = "d1_mini";
-            lockFile = ./platformio-lock.json;
+            lockFile = ./platformio-nix.lock;
           };
           apps.flash.program = lib.getExe (
             config.platformio.lib.writeEsptoolFlash {
@@ -58,7 +58,7 @@ The module's options, per system:
 | `platformio.pkgs` | the nixpkgs PlatformIO, the fetchers and esptool come from (default: the flake's `pkgs`) |
 | `platformio.firmwares.<name>` | a firmware to build: `src`, `projectDir`, `environment`, `version`, `lockFile` or `deps`, `installFiles`, `buildArgs`, `check` |
 | `platformio.lib` | the functions below, for `platformio.pkgs` (read only) |
-| `platformio.lockTool` | `platformio-nix-lock` with the PlatformIO of `platformio.pkgs` (read only) |
+| `platformio.cli` | the `platformio-nix` command with the PlatformIO of `platformio.pkgs` (read only) |
 
 ## The functions
 
@@ -83,14 +83,24 @@ Without flake-parts: `platformio-nix.lib.mkPlatformio pkgs` gives the same funct
 ## Lock mode
 
 ```sh
-nix run github:tmmy-cc/platformio-nix#platformio-nix-lock -- --project-dir . -e d1_mini
+nix run github:tmmy-cc/platformio-nix -- lock -e d1_mini
 ```
 
-writes `platformio-lock.json`: it installs the environments' packages once into a temporary directory and records,
-for each, the registry's URL and SHA-256 of every system, the commit and hash of a git library, or the hash of an
-archive. Pin the platform's version in `platformio.ini` (`platform = espressif8266@4.2.1`), so that the lock file and
-the project agree; run the tool again after changing a version. A platform that installs tools outside the registry
-is refused: it needs snapshot mode.
+writes `platformio-nix.lock`. It installs the environments' packages once into a temporary directory and pins each:
+a registry package with the registry's URL and SHA-256 of every system, a git library with its commit and the hash of
+fetchgit, an archive with its hash.
+
+The file is laid out like a `flake.lock`: a `root` node whose inputs map each install path (`platforms/…`,
+`packages/…`, `libdeps/<environment>/…`) to a node, and nodes with `original` (what was asked for), `locked` (what is
+pinned) and `manifest` (PlatformIO's record of the package). A package that is a program, such as a toolchain, has a
+node per system; equal nodes are shared. As with `nix flake lock` and `nix flake update`, `platformio-nix lock` keeps
+the nodes of packages whose version did not change and pins only what is new, and `platformio-nix update [name …]`
+pins everything again, or the packages it names.
+
+Which versions a project gets is up to `platformio.ini`: pin the platform (`platform = espressif8266@4.2.1`) and the
+libraries there, so that the lock file and the project agree. A platform that installs tools outside the registry is
+refused: it needs snapshot mode. The registry only serves its archives to PlatformIO clients, so the packages cannot be
+flake inputs; the build fetches them with `fetchurl` and PlatformIO's user agent.
 
 ## Snapshot mode
 

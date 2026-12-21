@@ -7,7 +7,7 @@
         example-esp8266 = {
           src = ./esp8266;
           environment = "d1_mini";
-          lockFile = ./esp8266/platformio-lock.json;
+          lockFile = ./esp8266/platformio-nix.lock;
         };
         example-esp8266-snapshot = {
           src = ./esp8266;

@@ -35,7 +35,7 @@ in
             lockFile = mkOption {
               type = types.nullOr types.path;
               default = null;
-              description = "Lock mode: the lock file platformio-nix-lock wrote for the project.";
+              description = "Lock mode: the lock file `platformio-nix lock` wrote for the project.";
             };
             deps = mkOption {
               type = types.nullOr types.package;
@@ -102,10 +102,10 @@ in
           readOnly = true;
           description = "platformio-nix's functions for platformio.pkgs: lockedPackages, snapshot, buildFirmware and the flash programs.";
         };
-        lockTool = mkOption {
+        cli = mkOption {
           type = types.package;
           readOnly = true;
-          description = "platformio-nix-lock with the PlatformIO of platformio.pkgs.";
+          description = "The platformio-nix command (lock, update) with the PlatformIO of platformio.pkgs.";
         };
         firmwares = mkOption {
           type = types.attrsOf (types.submodule firmwareModule);
@@ -116,7 +116,7 @@ in
 
       config = {
         platformio.lib = import ./lib cfg.pkgs;
-        platformio.lockTool = cfg.pkgs.callPackage ./tools/platformio-nix-lock/package.nix { };
+        platformio.cli = cfg.pkgs.callPackage ./tools/platformio-nix/package.nix { };
         packages = lib.mapAttrs build cfg.firmwares;
         checks = lib.mapAttrs' (name: _: lib.nameValuePair "firmware-${name}" config.packages.${name}) (
           lib.filterAttrs (_: firmware: firmware.check) cfg.firmwares

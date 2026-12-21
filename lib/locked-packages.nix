@@ -1,5 +1,5 @@
 # Lock mode: the PlatformIO packages and libraries of a project, one store path per artefact, fetched from the URLs
-# and hashes of a lock file (platformio-nix-lock writes it). Each artefact is fetched for the system it runs on, so one
+# and hashes of a lock file (`platformio-nix lock` writes it). Each artefact is fetched for the system it runs on, so one
 # lock file serves every system it names.
 {
   lib,
@@ -19,22 +19,29 @@ let
   lock = lib.importJSON lockFile;
   inherit (stdenv.hostPlatform) system;
 
-  sourceOf =
-    path: entry:
+  # The node of an install path for this system: the root's input names one node, or one per system.
+  nodeOf =
+    path: target:
     let
-      source =
-        entry.src.universal or entry.src.systems.${system}
-          or (throw "${lockFile}: ${path} has no archive for ${system}");
+      name =
+        if builtins.isString target then
+          target
+        else
+          target.${system} or (throw "${lockFile}: ${path} has no archive for ${system}");
     in
-    if source.type == "git" then
+    lock.nodes.${name};
+
+  sourceOf =
+    locked:
+    if locked.type == "git" then
       fetchgit {
-        inherit (source) url rev hash;
-        fetchSubmodules = source.fetchSubmodules or false;
+        inherit (locked) url rev hash;
+        fetchSubmodules = locked.submodules or false;
       }
     else
       fetchurl {
-        inherit (source) url hash;
-        name = builtins.baseNameOf source.url;
+        inherit (locked) url hash;
+        name = builtins.baseNameOf locked.url;
         # The PlatformIO registry only serves its archives to PlatformIO clients.
         curlOptsList = [
           "--user-agent"
@@ -46,11 +53,14 @@ let
   hasPrograms = path: !(lib.hasPrefix "libdeps/" path);
 
   artefact =
-    path: entry:
+    path: target:
+    let
+      node = nodeOf path target;
+    in
     stdenv.mkDerivation {
-      pname = "platformio-${entry.manifest.name}";
-      inherit (entry.manifest) version;
-      src = sourceOf path entry;
+      pname = "platformio-${node.manifest.name}";
+      inherit (node.manifest) version;
+      src = sourceOf node.locked;
 
       nativeBuildInputs = [
         unzip
@@ -92,7 +102,7 @@ let
         runHook preInstall
         cp -r . "$out"
         chmod -R u+w "$out"
-        printf '%s' ${lib.escapeShellArg (builtins.toJSON entry.manifest)} > "$out/.piopm"
+        printf '%s' ${lib.escapeShellArg (builtins.toJSON node.manifest)} > "$out/.piopm"
         runHook postInstall
       '';
 
@@ -101,11 +111,10 @@ let
       dontPatchShebangs = true;
     };
 
-  artefacts = lib.mapAttrs artefact lock.packages;
+  artefacts = lib.mapAttrs artefact lock.nodes.${lock.root}.inputs;
 in
-assert lib.assertMsg (
-  lock.version == 1
-) "${lockFile}: unsupported lock file version ${toString lock.version}";
+assert lib.assertMsg (lock.version == 2)
+  "${lockFile}: lock file version ${toString lock.version}; write it again with `platformio-nix lock`";
 runCommand name
   {
     passthru = {

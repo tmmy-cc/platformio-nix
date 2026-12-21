@@ -32,8 +32,8 @@
         { config, pkgs, ... }:
         {
           packages = {
-            platformio-nix-lock = config.platformio.lockTool;
-            default = config.platformio.lockTool;
+            platformio-nix = config.platformio.cli;
+            default = config.platformio.cli;
           };
 
           checks.nixfmt = pkgs.runCommand "platformio-nix-nixfmt" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
