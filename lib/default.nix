@@ -10,4 +10,6 @@ in
   snapshot = load ./snapshot.nix;
   buildFirmware = load ./build-firmware.nix;
   inherit (flash) writeEsptoolFlash writeEspotaFlash;
+  # The Python environments of pioarduino: the package set extension and what goes into each environment.
+  python = import ./python.nix;
 }

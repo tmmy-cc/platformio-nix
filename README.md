@@ -10,7 +10,7 @@ flake pins them in one of two ways:
 |---|---|---|
 | Pins | every package and library: URL and SHA-256, per system where the package is a program | everything `pio pkg install` puts down, as one fixed-output derivation per system |
 | Made with | `platformio-nix lock`, which reads the hashes of every system from the PlatformIO registry | a build on each system, which reports the hash to put in |
-| Covers | registry packages, registry, git and URL libraries | also what a platform installs besides: pioarduino's Python packages, ESP-IDF's tools and Python environment |
+| Covers | registry packages, registry, git and URL libraries | also what a platform installs besides, such as pioarduino's ESP-IDF tools |
 | Fits | classic platforms (espressif8266, atmelavr, ststm32, raspberrypi, …) | pioarduino (ESP32 with Arduino or ESP-IDF) and anything else |
 
 Both modes build with the same function, and the same packages give the same image in either mode.
@@ -66,10 +66,12 @@ Without flake-parts: `platformio-nix.lib.mkPlatformio pkgs` gives the same funct
 
 - `lockedPackages { lockFile; }`: the packages of a lock file, one store path each.
 - `snapshot { pname; version; src; projects; hashes; … }`: the snapshot of some projects. `projects` lists
-  `{ projectDir; environment; }`, `hashes` the hash of each system. For pioarduino it takes `pythonRequirements`
-  (the platform's Python environment, pinned with hashes as `uv pip compile --generate-hashes` writes them),
-  `espidfPythonRequirements` (ESP-IDF's environment) and `installRounds = 2` (pioarduino installs its ESP-IDF tools in a
-  second round).
+  `{ projectDir; environment; }`, `hashes` the hash of each system. For pioarduino it takes `pythonPackages` and
+  `espidfPythonPackages` (the packages of the platform's and of ESP-IDF's Python environment, from Nix) and
+  `installRounds = 2` (pioarduino installs its ESP-IDF tools in a second round).
+- `python`: what pioarduino's Python environments need: `pioarduinoPythonPackages`,
+  `pioarduinoEspidfPythonPackages`, `pioarduinoEspidfVenvRecord`, and `packageOverrides`, the packages nixpkgs lacks
+  or has in versions pioarduino refuses.
 - `buildFirmware { pname; version; src; deps; environment; projectDir ? "."; installFiles ? [ … ]; … }`: runs
   `pio run` offline and copies `installFiles` from the environment's build directory. Other attributes go to
   `stdenv.mkDerivation`, so hooks such as `postInstall` add a project's own steps; they see `PLATFORMIO_CORE_DIR`,
@@ -108,6 +110,15 @@ Put an empty hash for a system, build, and put the hash the build reports in its
 everything it installs, so a new platform or library version needs new hashes on every system; the build of each
 system reports its own.
 
+A platform with its own Python environment (pioarduino's `penv`, and ESP-IDF's) gets it from Nix: the packages of
+`pythonPackages` come from nixpkgs, those nixpkgs lacks or has in versions the platform refuses from
+`python.packageOverrides` (built from their PyPI sources), and they are linked into the environment, so that the
+platform finds them installed and installs nothing. esptool comes from the platform's `tool-esptoolpy`, as the
+platform checks. The Python packages are not part of the snapshot, so its hash does not change with PyPI.
+
+pioarduino lists `ecdsa`, which nixpkgs marks insecure for a timing side channel in its signing (CVE-2024-23342);
+`packageOverrides` lets it in, since the builds sign nothing.
+
 ## Linux and macOS
 
 The prebuilt toolchains are patched with `autoPatchelf` on Linux. On macOS, where the Nix sandbox is often off, a
@@ -121,8 +132,7 @@ with `HTTPClientError` then.
 ## Related
 
 [platformio2nix](https://github.com/nathanregner/platformio2nix) also locks PlatformIO dependencies for Nix. Snapshot
-mode grew out of the firmware builds of a private project; the idea of dropping pip's `RECORD` files from the snapshot
-is [Mathew3000](https://github.com/Mathew3000)'s.
+mode grew out of the firmware builds of a private project.
 
 ## Licence
 

@@ -1,8 +1,11 @@
-# Snapshot mode: everything the builds of some PlatformIO projects need from the network, as one fixed-output
-# derivation per system. It installs the packages of every project online once with `pio pkg install`, so no toolchain
-# runs and nothing a build produces ends up in it; the platform's Python environment is left out and set up again by
-# each build. This covers platforms that install more than registry packages (pioarduino's Python packages and ESP-IDF
-# tools); the price is one hash per system, which only a build on that system can tell.
+# Snapshot mode: everything the builds of some PlatformIO projects need from the PlatformIO registry, as one
+# fixed-output derivation per system. It installs the packages of every project online once with `pio pkg install`,
+# so no toolchain runs and nothing a build produces ends up in it. This covers platforms that install more than
+# registry packages (pioarduino's ESP-IDF tools); the price is one hash per system, which only a build on that system
+# can tell.
+#
+# Python packages a platform wants in its own environment (pioarduino's penv) and in ESP-IDF's come from Nix
+# (pythonPackages, espidfPythonPackages): they are not in the snapshot, and nothing installs them from PyPI.
 #
 # After a change, set the system's hash to "" and put the hash the build reports there.
 {
@@ -25,15 +28,14 @@
   projects,
   # { <system> = "sha256-…"; }; a missing or empty one fails with the hash to put there
   hashes,
-  # Python packages of the platform's environment (pioarduino), pinned with hashes as `uv pip compile
-  # --generate-hashes` writes them; installed before the platform asks for them, so it installs nothing.
-  pythonRequirements ? null,
-  # Left to the platform: esptool comes from its tool-esptoolpy.
-  pythonExcludes ? [ "esptool" ],
-  # Installed editable into the platform's environment from the snapshot's packages.
-  editablePythonPackages ? [ "tool-esptoolpy" ],
-  # Python packages of ESP-IDF's own environment, for ESP-IDF projects.
-  espidfPythonRequirements ? null,
+  # ps: [ … ]: the packages of the platform's environment (penv), from the package set of PlatformIO's Python
+  # extended by lib/python.nix; pioarduino: platformio.lib.python.pioarduinoPythonPackages.
+  pythonPackages ? null,
+  # ps: [ … ]: the packages of ESP-IDF's environment, for ESP-IDF projects; pioarduino:
+  # platformio.lib.python.pioarduinoEspidfPythonPackages.
+  espidfPythonPackages ? null,
+  # The package whose esptool the platform's environment uses.
+  esptoolPackage ? "tool-esptoolpy",
   # pioarduino installs a tool with idf_tools.py only after a run before fetched its stub; a second round installs
   # what the first left as a stub.
   installRounds ? 1,
@@ -42,6 +44,10 @@ let
   inherit (stdenv.hostPlatform) system;
   hash = hashes.${system} or "";
   inherit (platformio-core) python;
+  pythonLib = import ./python.nix;
+  platformEnv = pythonLib.environment platformio-core pythonPackages;
+  espidfEnv = pythonLib.environment platformio-core espidfPythonPackages;
+
   libdepsName =
     project:
     project.libdepsName
@@ -56,6 +62,24 @@ let
       platformio-core.propagatedBuildInputs ++ [ python.pkgs.setuptools ]
     )
   );
+
+  # The platform's environment, a virtual environment of PlatformIO's Python as the platform expects it. The packages
+  # of the Nix environment are linked into it, so that the platform's `uv pip list` finds them installed and installs
+  # nothing; their metadata (*.dist-info) is copied, since uv does not follow links to directories. PlatformIO's own
+  # path comes after them.
+  makePenv = ''
+    penv=$PLATFORMIO_CORE_DIR/penv
+    ${python.interpreter} -m venv --without-pip $penv
+    for entry in ${platformEnv}/${python.sitePackages}/*; do
+      case "$entry" in
+        *.dist-info) cp -rL "$entry" $penv/${python.sitePackages}/ ;;
+        *) ln -s "$entry" $penv/${python.sitePackages}/ ;;
+      esac
+    done
+    chmod -R u+w $penv/${python.sitePackages}
+    printf '%s\n' ${lib.escapeShellArgs platformioPath} > $penv/${python.sitePackages}/platformio-nix.pth
+    ln -s ${uv}/bin/uv $penv/bin/uv
+  '';
 
   snapshot = stdenv.mkDerivation {
     inherit pname version src;
@@ -87,22 +111,7 @@ let
       export HOME=$WORK_DIR
       export PLATFORMIO_CORE_DIR=$WORK_DIR/core
 
-      ${lib.optionalString (pythonRequirements != null) ''
-        # The platform's Python environment, with uv from Nix: the one the platform would install is a prebuilt
-        # binary. Installed at the pinned versions first, the packages satisfy the platform, which then installs
-        # nothing from PyPI.
-        ${python.interpreter} -m venv $PLATFORMIO_CORE_DIR/penv
-        ln -s ${uv}/bin/uv $PLATFORMIO_CORE_DIR/penv/bin/uv
-        printf '%s\n' ${lib.escapeShellArgs pythonExcludes} > $TMPDIR/python-excludes.txt
-        ${uv}/bin/uv pip install --quiet --python $PLATFORMIO_CORE_DIR/penv/bin/python \
-          --require-hashes --no-deps --excludes $TMPDIR/python-excludes.txt \
-          -r ${pythonRequirements}
-      ''}
-      ${lib.optionalString (espidfPythonRequirements != null) ''
-        ${uv}/bin/uv pip install --quiet --python $PLATFORMIO_CORE_DIR/penv/bin/python \
-          --require-hashes --no-deps --target $WORK_DIR/python-deps-espidf \
-          -r ${espidfPythonRequirements}
-      ''}
+      ${lib.optionalString (pythonPackages != null) makePenv}
 
       for round in $(seq ${toString installRounds}); do
       ${lib.concatMapStrings (project: ''
@@ -126,24 +135,6 @@ let
       if [ -d $WORK_DIR/libdeps ]; then
         rsync -a --exclude __pycache__ --exclude .git $WORK_DIR/libdeps/ $out/libdeps/
       fi
-      ${lib.optionalString (pythonRequirements != null) ''
-        # The Python packages of the environment, apart from pip, the excluded ones and those installed editable.
-        rsync -a \
-          --exclude __pycache__ --exclude 'pip' --exclude 'pip-*' --exclude '__editable__*' \
-          ${
-            lib.concatMapStringsSep " " (name: "--exclude '${name}*' --exclude '_${name}*'") pythonExcludes
-          } \
-          $PLATFORMIO_CORE_DIR/penv/lib/python*/site-packages/ $out/python-deps/
-      ''}
-      ${lib.optionalString (espidfPythonRequirements != null) ''
-        rsync -a --exclude __pycache__ --exclude 'bin' $WORK_DIR/python-deps-espidf/ $out/python-deps-espidf/
-      ''}
-
-      # pip's RECORD files list the installed files with paths that depend on the build sandbox; the builds only add
-      # the packages to a search path and never read them.
-      if [ -d $out/python-deps ] || [ -d $out/python-deps-espidf ]; then
-        find $out/python-deps* -path '*.dist-info/RECORD' -delete
-      fi
 
       # Where the snapshot was made varies between builds; builds put their own core directory back.
       { grep -rlI --null "$PLATFORMIO_CORE_DIR" $out || true; } | xargs -0 --no-run-if-empty \
@@ -165,11 +156,12 @@ let
 
     dontFixup = true;
 
-    meta.description = "PlatformIO packages, libraries and Python packages of ${pname}";
+    meta.description = "PlatformIO packages and libraries of ${pname}";
   };
 in
 snapshot.overrideAttrs (old: {
   passthru = (old.passthru or { }) // {
+    inherit platformEnv espidfEnv;
     # Builds call this with the project's libraries' name and whether it is an ESP-IDF project, and get the shell
     # that sets up PLATFORMIO_CORE_DIR and PLATFORMIO_LIBDEPS_DIR from the snapshot.
     setupScriptFor =
@@ -196,33 +188,31 @@ snapshot.overrideAttrs (old: {
           ${python.interpreter} ${./scripts/materialize-tools.py} $PLATFORMIO_CORE_DIR
         fi
 
-        ${lib.optionalString (pythonRequirements != null) ''
-          # The platform's Python environment, of the Python PlatformIO runs on so the platform keeps it.
-          cp -r ${snapshot}/python-deps $TMPDIR/python-deps
-          chmod -R u+w $TMPDIR/python-deps
-          penv=$PLATFORMIO_CORE_DIR/penv
-          ${python.interpreter} -m venv $penv
-          printf '%s\n' $TMPDIR/python-deps ${lib.escapeShellArgs platformioPath} \
-            > $penv/${python.sitePackages}/platformio-nix.pth
-          ln -s ${uv}/bin/uv $penv/bin/uv
-          ${lib.concatMapStrings (package: ''
-            $penv/bin/python -m pip install --quiet --no-index --no-deps --no-build-isolation \
-              --editable $PLATFORMIO_CORE_DIR/packages/${package}
-          '') editablePythonPackages}
+        ${lib.optionalString (pythonPackages != null) ''
+          ${makePenv}
+          # esptool from the platform's package, as the platform checks: imported from that directory, with the
+          # programs its setup.py declares.
+          esptool=$PLATFORMIO_CORE_DIR/packages/${esptoolPackage}
+          echo $esptool >> $penv/${python.sitePackages}/platformio-nix.pth
+          for entry in esptool:esptool:_main espsecure:espsecure:_main espefuse:espefuse:_main \
+              esp_rfc2217_server:esp_rfc2217_server:main; do
+            IFS=: read -r program module function <<< "$entry"
+            printf '#!%s\nimport sys\nfrom %s import %s\nsys.exit(%s())\n' \
+              $penv/bin/python $module $function $function > $penv/bin/$program
+            chmod +x $penv/bin/$program
+          done
         ''}
 
         ${lib.optionalString espidf ''
-          # ESP-IDF's own environment (.espidf-<version>) with the snapshot's packages. The record of the packages
-          # it was made with matches what the platform expects, and .pio_skip_pypackages keeps it from installing
-          # any; otherwise it would make the environment again from the network.
-          cp -r ${snapshot}/python-deps-espidf $TMPDIR/python-deps-espidf
-          chmod -R u+w $TMPDIR/python-deps-espidf
+          # ESP-IDF's own environment (.espidf-<version>) with the packages of espidfPythonPackages. The record of
+          # the packages it was made with matches what the platform expects, and .pio_skip_pypackages keeps it from
+          # installing any; otherwise it would make the environment again from the network.
           idf=$PLATFORMIO_CORE_DIR/packages/framework-espidf
           idfVersion=$(sed -nE 's/^set\(IDF_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)/\2/p' \
             $idf/tools/cmake/version.cmake | paste -sd.)
           idfEnv=$penv/.espidf-$idfVersion
-          ${python.interpreter} -m venv $idfEnv
-          echo $TMPDIR/python-deps-espidf > $idfEnv/${python.sitePackages}/platformio-nix.pth
+          ${python.interpreter} -m venv --without-pip $idfEnv
+          echo ${espidfEnv}/${python.sitePackages} > $idfEnv/${python.sitePackages}/platformio-nix.pth
           touch $idf/.pio_skip_pypackages
           $idfEnv/bin/python ${./scripts/espidf-venv-record.py} \
             ${lib.escapeShellArg (builtins.toJSON espidfVenvRecord)} > $idfEnv/pio-idf-venv.json
@@ -230,9 +220,7 @@ snapshot.overrideAttrs (old: {
 
         ${lib.optionalString stdenv.hostPlatform.isLinux ''
           autoPatchelf $PLATFORMIO_CORE_DIR/packages \
-            $(test -d $PLATFORMIO_CORE_DIR/tools && echo $PLATFORMIO_CORE_DIR/tools) \
-            ${lib.optionalString (pythonRequirements != null) "$TMPDIR/python-deps"} \
-            ${lib.optionalString espidf "$TMPDIR/python-deps-espidf"}
+            $(test -d $PLATFORMIO_CORE_DIR/tools && echo $PLATFORMIO_CORE_DIR/tools)
         ''}
       '';
     # What the builds need on Linux to patch the prebuilt toolchains in the copied snapshot.
