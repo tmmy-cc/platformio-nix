@@ -112,7 +112,7 @@ with `HTTPClientError` then.
 
 [platformio2nix](https://github.com/nathanregner/platformio2nix) also locks PlatformIO dependencies for Nix. Snapshot
 mode grew out of the firmware builds of a private project; the idea of dropping pip's `RECORD` files from the snapshot
-is Matthias Naumann's.
+is [Mathew3000](https://github.com/Mathew3000)'s.
 
 ## Licence
 
